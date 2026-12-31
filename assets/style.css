@@ -53,3 +53,7 @@ body{font-size:21px} .cartao{padding:2.22rem} .grade{gap:2.56rem;padding-top:2.1
 .abas{align-self:start}
 .abas button{height:auto;flex:0 1 auto}
 canvas,svg{max-width:100%;height:auto}
+.grade>*,.kpis>*,.filtros>*,.cartao{min-width:0}
+pre,code{white-space:pre-wrap;overflow-wrap:anywhere}
+body{overflow-wrap:break-word}
+img,svg,canvas,table{max-width:100%}
