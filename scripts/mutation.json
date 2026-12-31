@@ -1,0 +1,5 @@
+{
+  "arquivo": "ransomware_dados.py",
+  "de": "statistics.mean(paradas)",
+  "para": "statistics.mean(paradas) + 1"
+}

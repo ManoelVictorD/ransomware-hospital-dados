@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ransomware Hospital Dados · ransomware-hospital-dados</title>
+<meta name="description" content="Dashboard completo e análise reproduzível de incidentes hospitalares: parada, restauração, atendimento afetado, comparativos e campo não divulgado marcado.">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="topo">
+<span class="selo-tipo">Análise de Dados</span>
+<h1>Ransomware Hospital Dados</h1>
+<p>Dashboard completo e análise reproduzível de incidentes hospitalares: parada, restauração, atendimento afetado, comparativos e campo não divulgado marcado.</p>
+<p><strong>A dor:</strong> Caso CAISM-Unicamp de 20/12/2026 mostra parada clínica mesmo sem vazamento, e ninguém compara tempo de restauração e sessões remarcadas entre incidentes hospitalares.</p>
+</header>
+<main class="grade">
+<section class="cartao" aria-label="Filtros do dashboard">
+ <h2>Filtros que cruzam todas as visões</h2>
+ <div class="filtros">
+  <div><label for="f-busca">Buscar</label><input id="f-busca" type="search"></div>
+  <div><label for="f-categoria">Categoria</label><select id="f-categoria"></select></div>
+  <div><label for="f-minimo">Valor mínimo</label>
+  <input id="f-minimo" type="number" value="0" step="any"></div>
+  <div><label for="f-arquivo">Importar CSV (nome,categoria,valor)</label>
+  <input id="f-arquivo" type="file" accept=".csv,text/csv"></div>
+ </div>
+ <p id="erro-importacao" class="erro" role="alert"></p>
+ <p id="carregando">Carregando o painel...</p>
+ <button class="acao" id="btn-exportar" type="button">Exportar recorte em CSV</button>
+ <p id="perf" aria-live="polite"></p>
+</section>
+<section aria-label="Indicadores"><div class="kpis" id="kpis"></div></section>
+<nav class="abas" role="tablist" aria-label="Visões do dashboard">
+ <button role="tab" aria-selected="true" data-aba="visao">Visão e mapa</button>
+ <button role="tab" aria-selected="false" data-aba="series">Séries e distribuição</button>
+ <button role="tab" aria-selected="false" data-aba="tabela">Tabela detalhada</button>
+ <button role="tab" aria-selected="false" data-aba="metodo">Metodologia e qualidade</button>
+</nav>
+<section class="cartao" data-painel="visao">
+ <h2>Ranking e mapa esquemático</h2>
+ <p>Clique numa barra ou num bloco do mapa para abrir o detalhe.</p>
+ <div id="grafico-ranking"></div><h3>Mapa por blocos</h3>
+ <div class="mapa" id="mapa"></div>
+ <div id="detalhe" class="resultado" aria-live="polite"></div>
+</section>
+<section class="cartao" data-painel="series" hidden>
+ <h2>Série temporal agregada</h2><div id="grafico-serie"></div>
+ <h2>Distribuição por faixa</h2><div id="grafico-distribuicao"></div>
+</section>
+<section class="cartao" data-painel="tabela" hidden>
+ <h2>Tabela ordenável e exportável</h2><p id="estado-tabela"></p>
+ <div class="rolagem"><table><thead><tr>
+ <th data-campo="nome">Nome</th><th data-campo="categoria">Categoria</th>
+ <th data-campo="valor">dias de parada</th>
+ <th data-campo="validade">Validade ou contexto</th></tr></thead>
+ <tbody id="corpo-tabela"></tbody></table></div>
+</section>
+<section class="cartao" data-painel="metodo" hidden>
+ <h2>Metodologia, qualidade e frescor</h2>
+ <p>Só o caso CAISM-Unicamp é real e citado; os demais registros são sintéticos, rotulados demonstrativos, para provar o método de comparação. Campo não divulgado nunca vira zero. Importe CSV real com nome,categoria,valor para substituir.</p>
+ <p>Fonte declarada: CAISM-Unicamp, confirmação de 23/12/2026: servidor de acelerador linear criptografado em 20/12/2026, sessões de 21 a 23/12 remarcadas, sem perda nem vazamento, restauração por backup.</p>
+ <p>Dados conferidos em 31/12/2026, validade de revisão até 2027-06-30.
+ Campo não divulgado aparece como não divulgado, nunca como zero inventado.
+ Estados vazio, erro de importação e carregamento estão implementados.</p>
+</section>
+</main>
+<footer>
+<p>ransomware-hospital-dados · código aberto MIT · feito no Brasil, em português do Brasil.
+Cybersecurity e IA Aplicada com fonte, data e recorte declarado.</p>
+<p><a href="https://github.com/ManoelVictorD/ransomware-hospital-dados">Código e documentação no GitHub</a></p>
+</footer>
+<script src="assets/dashboard.js" defer></script>
+</body>
+</html>
