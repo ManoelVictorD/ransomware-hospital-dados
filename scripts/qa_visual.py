@@ -4,7 +4,6 @@ import pathlib
 import sys
 
 from PIL import Image, ImageChops
-
 from playwright.sync_api import sync_playwright
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
@@ -19,9 +18,10 @@ def main() -> int:
     erros = []
     with sync_playwright() as pw:
         navegador = pw.chromium.launch()
-        contexto = navegador.new_context(bypass_csp=True)
         for nome, largura, altura in LARGURAS:
-            pagina = contexto.new_page(viewport={"width": largura, "height": altura})
+            contexto = navegador.new_context(
+                bypass_csp=True, viewport={"width": largura, "height": altura})
+            pagina = contexto.new_page()
             pagina.on("console", lambda m: erros.append(m.text)
                       if m.type == "error" else None)
             pagina.on("pageerror", lambda e: erros.append(str(e)))
@@ -63,6 +63,7 @@ def main() -> int:
                 baseline.write_bytes(captura.read_bytes())
                 print(f"baseline visual {nome} gravada para adocao")
             pagina.close()
+            contexto.close()
         navegador.close()
     assert not erros, f"console com erro: {erros}"
     print("qa visual ok: 3 larguras, sem overflow, console limpo, rótulos ok")

@@ -8,8 +8,14 @@ falha nomeado, sem travar e sem sucesso silencioso.
 Uso: python3 scripts/falha-rede-check.py
 """
 from __future__ import annotations
-import http.server, socket, sys, threading, time
-import urllib.error, urllib.request
+
+import http.server
+import socket
+import sys
+import threading
+import time
+import urllib.error
+import urllib.request
 
 TENTATIVAS_MAX = 3
 
