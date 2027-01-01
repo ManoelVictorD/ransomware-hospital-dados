@@ -1,0 +1,29 @@
+name: Links íntegros (A174)
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "17 9 * * 1"
+  workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  links-integros:
+    name: Links íntegros (check-links)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Provar o detector com fixture de link quebrado
+        run: python3 scripts/check-links.py --self-test
+      - name: Conferir links internos, âncoras, imagens e externos
+        run: python3 scripts/check-links.py --retries 3
+      - name: Injeção de falha de rede (latência, corte e timeout)
+        run: python3 scripts/falha-rede-check.py

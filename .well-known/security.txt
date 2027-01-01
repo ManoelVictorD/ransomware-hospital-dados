@@ -1,0 +1,4 @@
+Contact: https://github.com/ManoelVictorD/ransomware-hospital-dados/security/advisories/new
+Expires: 2027-12-31T00:00:00.000Z
+Preferred-Languages: pt, en
+Canonical: https://manoelvictord.github.io/ransomware-hospital-dados/.well-known/security.txt

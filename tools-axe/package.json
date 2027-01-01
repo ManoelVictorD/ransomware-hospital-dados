@@ -1,0 +1,8 @@
+{
+  "name": "ransomware-hospital-dados-tools-axe",
+  "private": true,
+  "version": "1.0.0",
+  "dependencies": {
+    "axe-core": "4.12.1"
+  }
+}

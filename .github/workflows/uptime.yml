@@ -1,0 +1,30 @@
+name: Uptime da vitrine
+on:
+  schedule:
+    - cron: "7 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+concurrency:
+  group: uptime
+  cancel-in-progress: true
+jobs:
+  uptime:
+    name: uptime
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Health-check do Pages e do security.txt
+        run: |
+          corpo=$(curl -fsS --max-time 30 https://manoelvictord.github.io/ransomware-hospital-dados/)
+          echo "$corpo" | grep -qi "Ransomware Hospital" || { echo "titulo da vitrine nao encontrado"; exit 1; }
+          codigo_http=$(curl -s -o /dev/null -w "%{http_code}" --max-time 30 https://manoelvictord.github.io/ransomware-hospital-dados/.well-known/security.txt)
+          test "$codigo_http" = "200" || { echo "security.txt respondeu $codigo_http"; exit 1; }
+          echo "vitrine e security.txt no ar"
+      - name: Abrir issue de alerta se cair
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh issue create --repo "$GITHUB_REPOSITORY" --title "Uptime da vitrine falhou" --body "O health-check horario falhou. Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}. Fechar quando a vitrine voltar." || true

@@ -57,3 +57,15 @@ canvas,svg{max-width:100%;height:auto}
 pre,code{white-space:pre-wrap;overflow-wrap:anywhere}
 body{overflow-wrap:break-word}
 img,svg,canvas,table{max-width:100%}
+
+/* Cores forçadas do sistema (ESP-16): estado e foco nunca só por cor
+   própria ou sombra; em forced-colors quem manda é a paleta do sistema. */
+@media (forced-colors: active) {
+  * { forced-color-adjust: auto; }
+  body { background: Canvas; color: CanvasText; }
+  a { color: LinkText; }
+  button, input, select, textarea { background: ButtonFace; color: ButtonText; border: 1px solid ButtonText; }
+  :focus-visible { outline: 3px solid Highlight; outline-offset: 2px; }
+  [aria-invalid="true"], .erro, [role="alert"] { color: CanvasText; border: 2px solid Highlight; }
+  .card, section, table, th, td { border-color: CanvasText; box-shadow: none; }
+}

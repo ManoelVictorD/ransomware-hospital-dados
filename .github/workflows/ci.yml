@@ -39,6 +39,8 @@ jobs:
         run: python scripts/perf_budget.py
       - name: Frescor e contrato
         run: python scripts/quality.py
+      - name: Contrato de dados do CSV
+        run: python scripts/contrato_dados.py
   visual:
     name: visual
     runs-on: ubuntu-latest
@@ -49,7 +51,12 @@ jobs:
         with:
           python-version: "3.12"
       - name: Instalar navegador de teste
-        run: pip install playwright==1.66.0 && python -m playwright install --with-deps chromium
+        run: pip install playwright==1.66.0 pillow==11.3.0 && python -m playwright install --with-deps chromium
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "24.24.0"
+      - name: Instalar axe-core versionado
+        run: npm ci --ignore-scripts --prefix tools-axe
       - name: QA visual, acessibilidade e console
         run: python scripts/qa_visual.py
       - name: Guardar capturas
@@ -57,7 +64,9 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: qa-visual
-          path: reports/qa-visual
+          path: |
+            reports/qa-visual
+            tests/visual
           if-no-files-found: ignore
   dependencias:
     name: dependencias

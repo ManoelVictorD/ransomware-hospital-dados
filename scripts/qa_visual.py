@@ -1,11 +1,16 @@
-"""QA visual: capturas em 3 larguras, console limpo e acessibilidade básica."""
+"""QA visual: screenshot desktop/tablet/mobile com baseline, axe sem
+critical/serious, console limpo e regressão visual por pixel."""
 import pathlib
 import sys
+
+from PIL import Image, ImageChops
 
 from playwright.sync_api import sync_playwright
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 SAIDA = RAIZ / "reports/qa-visual"
+BASELINES = RAIZ / "tests/visual"
+AXE = RAIZ / "tools-axe/node_modules/axe-core/axe.min.js"
 LARGURAS = [("desktop", 1440, 900), ("tablet", 834, 1112), ("mobile", 390, 844)]
 
 
@@ -14,8 +19,9 @@ def main() -> int:
     erros = []
     with sync_playwright() as pw:
         navegador = pw.chromium.launch()
+        contexto = navegador.new_context(bypass_csp=True)
         for nome, largura, altura in LARGURAS:
-            pagina = navegador.new_page(viewport={"width": largura, "height": altura})
+            pagina = contexto.new_page(viewport={"width": largura, "height": altura})
             pagina.on("console", lambda m: erros.append(m.text)
                       if m.type == "error" else None)
             pagina.on("pageerror", lambda e: erros.append(str(e)))
@@ -31,7 +37,31 @@ def main() -> int:
             assert sem_rotulo == 0, f"campo sem rótulo em {nome}: {sem_rotulo}"
             titulo = pagina.title()
             assert titulo, "página sem título"
-            pagina.screenshot(path=str(SAIDA / f"{nome}.png"), full_page=True)
+            captura = SAIDA / f"{nome}.png"
+            pagina.screenshot(path=str(captura), full_page=True)
+            # axe real injetado da ferramenta versionada
+            assert AXE.exists(), "axe-core ausente: rode npm ci --prefix tools-axe"
+            pagina.add_script_tag(path=str(AXE))
+            violacoes = pagina.evaluate(
+                "async () => { const r = await window.axe.run(document,"
+                " {resultTypes: ['violations']}); return r.violations"
+                " .filter(v => ['critical','serious'].includes(v.impact))"
+                " .map(v => v.id + ' (' + v.impact + ')'); }")
+            assert not violacoes, f"axe {nome}: {violacoes}"
+            # regressao visual: baseline versionada ou gravada p/ adocao
+            baseline = BASELINES / f"baseline-{nome}.png"
+            if baseline.exists():
+                base = Image.open(baseline).convert("RGB")
+                atual = Image.open(captura).convert("RGB")
+                assert base.size == atual.size, f"baseline {nome}: dimensao mudou"
+                diff = ImageChops.difference(base, atual).convert("L")
+                diferentes = sum(1 for p in diff.getdata() if p > 25)
+                fracao = diferentes / (base.width * base.height)
+                assert fracao <= 0.005, f"regressao visual {nome}: {fracao:.4%}"
+            else:
+                BASELINES.mkdir(parents=True, exist_ok=True)
+                baseline.write_bytes(captura.read_bytes())
+                print(f"baseline visual {nome} gravada para adocao")
             pagina.close()
         navegador.close()
     assert not erros, f"console com erro: {erros}"

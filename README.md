@@ -35,4 +35,4 @@ Modelo de ameaças em `THREAT-MODEL.md`, relato privado de vulnerabilidade
 habilitado e dependências vigiadas pelo Dependabot. Cybersecurity aqui é
 prática verificável, não selo decorativo.
 
-<!-- tripwire de detecção: http://canarytokens.com/static/h8yhaewy0wmbyqqjj53q841ok/index.html -->
+<!-- tripwire de detecção: https://canarytokens.com/static/h8yhaewy0wmbyqqjj53q841ok/index.html -->
