@@ -16,6 +16,7 @@ LARGURAS = [("desktop", 1440, 900), ("tablet", 834, 1112), ("mobile", 390, 844)]
 def main() -> int:
     SAIDA.mkdir(parents=True, exist_ok=True)
     erros = []
+    falhas = []
     with sync_playwright() as pw:
         navegador = pw.chromium.launch()
         for nome, largura, altura in LARGURAS:
@@ -29,14 +30,17 @@ def main() -> int:
             pagina.wait_for_timeout(400)
             overflow = pagina.evaluate(
                 "document.documentElement.scrollWidth > innerWidth + 1")
-            assert not overflow, f"rolagem horizontal em {nome}"
+            if overflow:
+                falhas.append(f"rolagem horizontal em {nome}")
             sem_rotulo = pagina.evaluate(
                 "[...document.querySelectorAll('input,select,textarea')]"
                 ".filter(e=>!e.closest('label')&&(!e.id||!document.querySelector(`label[for='${e.id}']`)))"
                 ".length")
-            assert sem_rotulo == 0, f"campo sem rótulo em {nome}: {sem_rotulo}"
+            if sem_rotulo:
+                falhas.append(f"campo sem rótulo em {nome}: {sem_rotulo}")
             titulo = pagina.title()
-            assert titulo, "página sem título"
+            if not titulo:
+                falhas.append(f"página sem título em {nome}")
             captura = SAIDA / f"{nome}.png"
             pagina.screenshot(path=str(captura), full_page=True)
             # axe real injetado da ferramenta versionada
@@ -47,17 +51,22 @@ def main() -> int:
                 " {resultTypes: ['violations']}); return r.violations"
                 " .filter(v => ['critical','serious'].includes(v.impact))"
                 " .map(v => v.id + ' (' + v.impact + ')'); }")
-            assert not violacoes, f"axe {nome}: {violacoes}"
+            if violacoes:
+                falhas.append(f"axe {nome}: {violacoes}")
             # regressao visual: baseline versionada ou gravada p/ adocao
             baseline = BASELINES / f"baseline-{nome}.png"
             if baseline.exists():
                 base = Image.open(baseline).convert("RGB")
                 atual = Image.open(captura).convert("RGB")
-                assert base.size == atual.size, f"baseline {nome}: dimensao mudou"
-                diff = ImageChops.difference(base, atual).convert("L")
-                diferentes = sum(1 for p in diff.getdata() if p > 25)
-                fracao = diferentes / (base.width * base.height)
-                assert fracao <= 0.005, f"regressao visual {nome}: {fracao:.4%}"
+                if base.size != atual.size:
+                    falhas.append(
+                        f"baseline {nome}: dimensao mudou {base.size} -> {atual.size}")
+                else:
+                    diff = ImageChops.difference(base, atual).convert("L")
+                    diferentes = sum(1 for p in diff.getdata() if p > 25)
+                    fracao = diferentes / (base.width * base.height)
+                    if fracao > 0.005:
+                        falhas.append(f"regressao visual {nome}: {fracao:.4%}")
             else:
                 BASELINES.mkdir(parents=True, exist_ok=True)
                 baseline.write_bytes(captura.read_bytes())
@@ -65,7 +74,15 @@ def main() -> int:
             pagina.close()
             contexto.close()
         navegador.close()
-    assert not erros, f"console com erro: {erros}"
+    if erros:
+        falhas.append(f"console com erro: {erros}")
+    if falhas:
+        # Coleta todas as larguras antes de reprovar: uma falha nao esconde
+        # as demais nem impede a captura dos outros viewports no artefato.
+        print("qa visual REPROVADO:")
+        for falha in falhas:
+            print(f"- {falha}")
+        return 1
     print("qa visual ok: 3 larguras, sem overflow, console limpo, rótulos ok")
     return 0
 
