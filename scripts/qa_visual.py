@@ -1,7 +1,10 @@
 """QA visual: screenshot desktop/tablet/mobile com baseline, axe sem
 critical/serious, console limpo e regressão visual por pixel."""
+import functools
+import http.server
 import pathlib
 import sys
+import threading
 
 from PIL import Image, ImageChops
 from playwright.sync_api import sync_playwright
@@ -13,8 +16,20 @@ AXE = RAIZ / "tools-axe/node_modules/axe-core/axe.min.js"
 LARGURAS = [("desktop", 1440, 900), ("tablet", 834, 1112), ("mobile", 390, 844)]
 
 
+class Silencioso(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+
 def main() -> int:
     SAIDA.mkdir(parents=True, exist_ok=True)
+    # HTTP local, nao file://: sob file:// o axe tenta ler o CSS por XHR e
+    # o navegador bloqueia por CORS, gerando erro de console que nao e da
+    # pagina. Servir como em producao mantem o console limpo de verdade.
+    manipulador = functools.partial(Silencioso, directory=str(RAIZ))
+    servidor = http.server.ThreadingHTTPServer(("127.0.0.1", 0), manipulador)
+    threading.Thread(target=servidor.serve_forever, daemon=True).start()
+    url = f"http://127.0.0.1:{servidor.server_address[1]}/index.html"
     erros = []
     falhas = []
     with sync_playwright() as pw:
@@ -26,7 +41,7 @@ def main() -> int:
             pagina.on("console", lambda m: erros.append(m.text)
                       if m.type == "error" else None)
             pagina.on("pageerror", lambda e: erros.append(str(e)))
-            pagina.goto((RAIZ / "index.html").as_uri())
+            pagina.goto(url)
             pagina.wait_for_timeout(400)
             overflow = pagina.evaluate(
                 "document.documentElement.scrollWidth > innerWidth + 1")
@@ -74,6 +89,7 @@ def main() -> int:
             pagina.close()
             contexto.close()
         navegador.close()
+    servidor.shutdown()
     if erros:
         falhas.append(f"console com erro: {erros}")
     if falhas:
